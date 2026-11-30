@@ -27,15 +27,29 @@ connection_url = URL.create(
 
 engine = create_engine(connection_url)
 
-# Verileri mevcut tabloya aktar
-df.to_sql(
-    "customers",
-    engine,
-    if_exists="append",
-    index=False
-)
+try:
+    # Mevcut müşterileri kontrol et
+    with engine.connect() as connection:
+        result = connection.exec_driver_sql(
+            "SELECT COUNT(*) FROM customers"
+        )
+        existing_count = result.scalar()
 
-print("Müşteri verileri PostgreSQL'e aktarıldı!")
-print("Aktarılan müşteri sayısı:", len(df))
+    if existing_count > 0:
+        print(f"Veritabanında zaten {existing_count} müşteri var.")
+        print("Tekrar veri aktarımı yapılmadı.")
 
-engine.dispose()
+    else:
+        # Müşterileri veritabanına aktar
+        df.to_sql(
+            "customers",
+            engine,
+            if_exists="append",
+            index=False
+        )
+
+        print("Müşteri verileri PostgreSQL'e aktarıldı!")
+        print("Aktarılan müşteri sayısı:", len(df))
+
+finally:
+    engine.dispose()
